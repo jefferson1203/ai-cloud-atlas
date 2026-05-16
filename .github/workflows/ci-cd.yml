@@ -1,0 +1,244 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# CI/CD — AI & Cloud Atlas
+#
+# Stratégie :
+#   • Pull Requests  → lint + typecheck + build (feedback rapide, pas de déploiement)
+#   • Push sur main  → lint + typecheck + build + déploiement (Vercel OU GitHub Pages)
+#
+# Secrets requis (à configurer dans Settings → Secrets and variables → Actions) :
+#   Vercel  : VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
+#   (GitHub Pages ne nécessite aucun secret — utilise GITHUB_TOKEN natif)
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: CI/CD — AI & Cloud Atlas
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Annule les runs en cours si un nouveau push arrive sur la même branche/PR
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# ─────────────────────────────────────────────────────────────────────────────
+# VARIABLES GLOBALES
+# ─────────────────────────────────────────────────────────────────────────────
+env:
+  NODE_VERSION: "20"
+  # Désactive la télémétrie Next.js en CI
+  NEXT_TELEMETRY_DISABLED: "1"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# JOB 1 — VÉRIFICATION (Lint + TypeCheck)
+# Tourne sur PR et push main. Rapide (~1 min) et sans build.
+# ─────────────────────────────────────────────────────────────────────────────
+jobs:
+  verify:
+    name: "🔍 Lint & TypeCheck"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: "⬇️ Checkout"
+        uses: actions/checkout@v4
+
+      - name: "📦 Setup Node.js ${{ env.NODE_VERSION }}"
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: "📥 Install dependencies"
+        run: npm ci
+
+      # ── ESLint ──────────────────────────────────────────────────────────────
+      - name: "🧹 ESLint"
+        run: npm run lint
+        # Rend les warnings non bloquants — seules les erreurs échouent le job
+        env:
+          ESLINT_NO_DEV_ERRORS: "true"
+
+      # ── TypeScript ──────────────────────────────────────────────────────────
+      # Utilise le binaire local de TypeScript (version du projet, pas du runner)
+      - name: "🔷 TypeScript — vérification des types"
+        run: npx tsc --noEmit
+        # npx utilise le tsc local dans node_modules/.bin/tsc
+
+# ─────────────────────────────────────────────────────────────────────────────
+# JOB 2 — BUILD
+# Tourne en parallèle de verify. Nécessite verify pour le déploiement.
+# ─────────────────────────────────────────────────────────────────────────────
+  build:
+    name: "🏗️ Build Next.js"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: "⬇️ Checkout"
+        uses: actions/checkout@v4
+
+      - name: "📦 Setup Node.js ${{ env.NODE_VERSION }}"
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: "📥 Install dependencies"
+        run: npm ci
+
+      # Cache Next.js entre les builds pour accélérer les runs futurs
+      - name: "⚡ Cache Next.js build"
+        uses: actions/cache@v4
+        with:
+          path: |
+            .next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json') }}-${{ hashFiles('**/*.ts', '**/*.tsx') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json') }}-
+            ${{ runner.os }}-nextjs-
+
+      - name: "🏗️ Build"
+        run: npm run build
+
+      # Publie l'artefact .next pour le job de déploiement
+      - name: "📤 Upload build artifact"
+        uses: actions/upload-artifact@v4
+        with:
+          name: nextjs-build
+          path: .next/
+          retention-days: 1
+        # Uniquement sur main (pas utile pour les PRs)
+        if: github.ref == 'refs/heads/main'
+
+# ─────────────────────────────────────────────────────────────────────────────
+# JOB 3a — DÉPLOIEMENT VERCEL (recommandé)
+#
+# Prérequis :
+#   1. npm install -g vercel
+#   2. vercel link  (génère .vercel/project.json)
+#   3. Récupérer les valeurs dans .vercel/project.json
+#   4. Ajouter dans GitHub → Settings → Secrets:
+#        VERCEL_TOKEN      → créer sur https://vercel.com/account/tokens
+#        VERCEL_ORG_ID     → valeur "orgId" dans .vercel/project.json
+#        VERCEL_PROJECT_ID → valeur "projectId" dans .vercel/project.json
+#
+# Le job déploie en Preview pour les PRs, en Production pour main.
+# ─────────────────────────────────────────────────────────────────────────────
+  deploy-vercel:
+    name: "🚀 Deploy → Vercel"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Attendre que lint + build soient verts avant de déployer
+    needs: [verify, build]
+    # Ne déployer que sur main (pas sur les PRs)
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - name: "⬇️ Checkout"
+        uses: actions/checkout@v4
+
+      - name: "📦 Setup Node.js ${{ env.NODE_VERSION }}"
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: "📥 Install Vercel CLI"
+        run: npm install -g vercel@latest
+
+      - name: "📥 Install dependencies"
+        run: npm ci
+
+      # Pull la configuration Vercel (env vars, regions, etc.)
+      - name: "🔗 Pull Vercel config"
+        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+      # Build via Vercel (respecte les paramètres du dashboard)
+      - name: "🏗️ Vercel Build"
+        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+      # Déploiement Production
+      - name: "🚀 Deploy to Production"
+        id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }})
+          echo "deployment_url=$url" >> $GITHUB_OUTPUT
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+      # Affiche l'URL de déploiement dans le résumé du workflow
+      - name: "📋 Deployment summary"
+        run: |
+          echo "## 🚀 Déploiement réussi" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**URL** : ${{ steps.deploy.outputs.deployment_url }}" >> $GITHUB_STEP_SUMMARY
+
+# ─────────────────────────────────────────────────────────────────────────────
+# JOB 3b — DÉPLOIEMENT GITHUB PAGES (alternative sans compte Vercel)
+#
+# Prérequis :
+#   1. Dans next.config.ts, ajouter :
+#        output: 'export'         → active le static export
+#        basePath: '/ai-cloud-atlas'  → si le repo n'est pas à la racine du domaine
+#        images: { unoptimized: true }  → désactive l'API Image d'optimisation
+#   2. Dans Settings → Pages → Source : choisir "GitHub Actions"
+#   3. Aucun secret requis — utilise GITHUB_TOKEN natif
+#
+# ⚠️ INCOMPATIBLE avec Server Components qui utilisent des API routes.
+#    Notre app (entièrement 'use client') est 100% compatible.
+# ─────────────────────────────────────────────────────────────────────────────
+  # deploy-pages:
+  #   name: "📄 Deploy → GitHub Pages"
+  #   runs-on: ubuntu-latest
+  #   timeout-minutes: 15
+  #   needs: [verify, build]
+  #   if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+  #
+  #   permissions:
+  #     contents: read
+  #     pages: write
+  #     id-token: write
+  #
+  #   environment:
+  #     name: github-pages
+  #     url: ${{ steps.deployment.outputs.page_url }}
+  #
+  #   steps:
+  #     - name: "⬇️ Checkout"
+  #       uses: actions/checkout@v4
+  #
+  #     - name: "📦 Setup Node.js"
+  #       uses: actions/setup-node@v4
+  #       with:
+  #         node-version: ${{ env.NODE_VERSION }}
+  #         cache: "npm"
+  #
+  #     - name: "📥 Install dependencies"
+  #       run: npm ci
+  #
+  #     - name: "🏗️ Build (static export)"
+  #       run: npm run build
+  #       # next.config.ts doit avoir output: 'export'
+  #       # L'artefact sera dans le dossier /out
+  #
+  #     - name: "⚙️ Setup GitHub Pages"
+  #       uses: actions/configure-pages@v5
+  #
+  #     - name: "📤 Upload Pages artifact"
+  #       uses: actions/upload-pages-artifact@v3
+  #       with:
+  #         path: ./out
+  #
+  #     - name: "🚀 Deploy to GitHub Pages"
+  #       id: deployment
+  #       uses: actions/deploy-pages@v4
