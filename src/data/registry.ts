@@ -13,6 +13,7 @@
 
 import type { DiagramMetadata } from "@/types/diagram";
 import { cloudNodes, cloudEdges } from "./cloudProviders";
+import { infraNodes, infraEdges } from "./aiInfrastructure";
 
 // ─── Registre ─────────────────────────────────────────────────────────────────
 
@@ -87,8 +88,37 @@ export const DIAGRAMS_REGISTRY: DiagramMetadata[] = [
     ],
   },
 
-  // ── Infra — à venir ────────────────────────────────────────────────────────
-  // { id: "gpu-clusters-overview", category: "infra", tags: ["Hardware", "GPU", "Kubernetes"], ... }
+  // ── Infra ─────────────────────────────────────────────────────────────────
+  {
+    id: "ai-infra-hardware",
+    title: "AI Infrastructure & Compute Hardware Architecture",
+    description:
+      "Cartographie de la couche matérielle et des clusters de calcul pour l'entraînement et l'inférence à grande échelle.",
+    category: "infra",
+    tags: ["Hardware", "GPU", "Networking", "DataCenter"],
+    nodes: infraNodes,
+    edges: infraEdges,
+    references: [
+      {
+        type: "paper",
+        label: "NVIDIA H100 Tensor Core Architecture Whitepaper",
+        url: "https://resources.nvidia.com/en-us-tensor-core",
+        author: "NVIDIA",
+      },
+      {
+        type: "documentation",
+        label: "AWS EC2 UltraClusters Architecture",
+        url: "https://aws.amazon.com/ec2/instance-types/p5/",
+        author: "Amazon Web Services",
+      },
+      {
+        type: "article",
+        label: "Introducing Cloud TPU v5p and AI Hypercomputer",
+        url: "https://cloud.google.com/blog/products/compute/introducing-cloud-tpu-v5p-and-ai-hypercomputer",
+        author: "Google Cloud",
+      },
+    ],
+  },
 
   // ── LLM — à venir ─────────────────────────────────────────────────────────
   // { id: "llm-gateway-pattern", category: "llm", tags: ["Gateway", "Caching", "FinOps"], ... }
