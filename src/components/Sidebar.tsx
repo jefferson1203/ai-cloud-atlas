@@ -23,8 +23,8 @@ interface NavItem {
 }
 
 interface SidebarProps {
-  currentTab: string;
-  setCurrentTab: (tab: string) => void;
+  currentTab: TabId;
+  setCurrentTab: (tab: TabId) => void;
 }
 
 // ─── Nav items definition ─────────────────────────────────────────────────────

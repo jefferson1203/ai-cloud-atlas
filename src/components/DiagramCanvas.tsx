@@ -142,6 +142,23 @@ function FlowCanvas({
         style={FLOW_STYLE}
         fitView
         fitViewOptions={FIT_VIEW_OPTIONS}
+        defaultEdgeOptions={{
+          type: "smoothstep",
+          interactionWidth: 20,
+          zIndex: 1000,
+          labelStyle: {
+            fill: "#94a3b8",
+            fontWeight: 600,
+            fontSize: "11px",
+            fontFamily: "Inter, sans-serif",
+          },
+          labelBgStyle: {
+            fill: "#0f172a",
+            fillOpacity: 0.9,
+            rx: 4,
+          },
+          labelBgPadding: [6, 4],
+        }}
         // Désactiver l'interaction avec les nœuds par défaut (mode lecture)
         // Retirer ces props pour rendre le canvas entièrement interactif
         nodesDraggable={true}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useId, useMemo } from "react";
+import { useState, useId, useMemo, useEffect } from "react";
 import { MessageSquare, Send, Clock, ChevronUp, CheckCircle, Flame, ListFilter } from "lucide-react";
 import type { ArchitectureComment } from "@/types/comment";
 
@@ -75,7 +75,7 @@ const SEED_COMMENTS: Record<string, ArchitectureComment[]> = {
 
 const DEFAULT_SEEDS = (diagramId: string): ArchitectureComment[] => [
   {
-    id: "d1",
+    id: `seed-${diagramId}`,
     diagramId,
     author: "Équipe AI & Cloud Atlas",
     role: "Plateforme éducative",
@@ -221,12 +221,23 @@ interface DiscussionThreadProps {
 }
 
 export default function DiscussionThread({ diagramId, diagramTitle }: DiscussionThreadProps) {
-  const seeds = SEED_COMMENTS[diagramId] ?? DEFAULT_SEEDS(diagramId);
-  const [comments, setComments] = useState<ArchitectureComment[]>(seeds);
+  // On garde en mémoire tous les commentaires de la session
+  const [allComments, setAllComments] = useState<ArchitectureComment[]>(() => {
+    return Object.values(SEED_COMMENTS).flat();
+  });
   const [sortBy, setSortBy] = useState<"top" | "recent">("top");
 
+  // Injection des seeds par défaut lorsqu'on visite un diagramme vide pour la première fois
+  useEffect(() => {
+    setAllComments((prev) => {
+      const hasComments = prev.some((c) => c.diagramId === diagramId);
+      if (hasComments) return prev;
+      return [...prev, ...DEFAULT_SEEDS(diagramId)];
+    });
+  }, [diagramId]);
+
   const handleUpvote = (id: string) => {
-    setComments((prev) => prev.map((c) => {
+    setAllComments((prev) => prev.map((c) => {
       if (c.id === id) {
         const increment = c.hasUpvoted ? -1 : 1;
         return { ...c, hasUpvoted: !c.hasUpvoted, upvotes: c.upvotes + increment };
@@ -236,12 +247,16 @@ export default function DiscussionThread({ diagramId, diagramTitle }: Discussion
   };
 
   const handleAdd = (c: ArchitectureComment) => {
+    // 1. Lier le commentaire au diagramme actif
     c.diagramId = diagramId;
-    setComments((prev) => [c, ...prev]);
+    setAllComments((prev) => [c, ...prev]);
   };
 
   const displayedComments = useMemo(() => {
-    const sorted = [...comments];
+    // 2. Filtrer les commentaires pour ne garder que ceux du diagramme actif
+    const filteredComments = allComments.filter(c => c.diagramId === diagramId);
+
+    const sorted = [...filteredComments];
     sorted.sort((a, b) => {
       if (sortBy === "top") {
         // Solutions validées toujours en haut en mode "Top"
@@ -254,7 +269,7 @@ export default function DiscussionThread({ diagramId, diagramTitle }: Discussion
       }
     });
     return sorted;
-  }, [comments, sortBy]);
+  }, [allComments, diagramId, sortBy]);
 
   return (
     <section aria-labelledby="discussion-heading" className="flex flex-col gap-6 pt-6 mt-6 border-t border-slate-800/60">
@@ -266,7 +281,7 @@ export default function DiscussionThread({ diagramId, diagramTitle }: Discussion
             <MessageSquare size={18} className="text-indigo-400" />
             Espace d'Échange Technique
             <span className="ml-2 rounded-full bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-400">
-              {comments.length}
+              {displayedComments.length}
             </span>
           </h2>
           <p className="mt-1 text-sm text-slate-500">

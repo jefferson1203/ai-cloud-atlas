@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useCallback } from "react";
 import Sidebar, { type TabId } from "@/components/Sidebar";
-import DiagramCanvas from "@/components/DiagramCanvas";
+import UniversalCanvas from "@/components/UniversalCanvas";
 import TagFilterBar from "@/components/TagFilterBar";
 import DiagramSelector from "@/components/DiagramSelector";
 import ReferencePanel from "@/components/ReferencePanel";
@@ -261,7 +261,7 @@ export default function HomePage() {
               {/* Canvas zone */}
               <div className={`relative overflow-hidden rounded-2xl border border-slate-700/60 ring-1 ${accent.ring} min-h-[460px] transition-all duration-300`}>
                 {activeDiagram ? (
-                  <DiagramCanvas nodes={activeDiagram.nodes} edges={activeDiagram.edges} exportFileName={activeDiagram.id} />
+                  <UniversalCanvas diagram={activeDiagram} />
                 ) : activeTags.length > 0 ? (
                   <div className="flex h-full min-h-[460px] items-center justify-center bg-slate-900/20">
                     <NoFilterResultsState activeTags={activeTags} onClear={clearTags} />

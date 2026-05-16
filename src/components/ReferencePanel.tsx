@@ -65,8 +65,7 @@ const TYPE_CONFIG: Record<ReferenceType, TypeConfig> = {
 
 // ─── Carte individuelle ───────────────────────────────────────────────────────
 
-function ReferenceCard({ ref: _ref, ...props }: { item: ResourceReference }) {
-  const { item } = props;
+function ReferenceCard({ item }: { item: ResourceReference }) {
   const config = TYPE_CONFIG[item.type];
   const Icon = config.icon;
 

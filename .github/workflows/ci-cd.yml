@@ -65,7 +65,10 @@ jobs:
       # Utilise le binaire local de TypeScript (version du projet, pas du runner)
       - name: "🔷 TypeScript — vérification des types"
         run: npx tsc --noEmit
-        # npx utilise le tsc local dans node_modules/.bin/tsc
+
+      # ── Tests Automatisés (Vitest) ──────────────────────────────────────────
+      - name: "🧪 Tests automatisés"
+        run: npm run test
 
 # ─────────────────────────────────────────────────────────────────────────────
 # JOB 2 — BUILD

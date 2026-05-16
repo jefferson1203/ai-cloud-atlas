@@ -14,6 +14,12 @@
 import type { DiagramMetadata } from "@/types/diagram";
 import { cloudNodes, cloudEdges } from "./cloudProviders";
 import { infraNodes, infraEdges } from "./aiInfrastructure";
+import { llmOpsNodes, llmOpsEdges } from "./llmOpsProduction";
+import { ragNodes, ragEdges } from "./advancedRagArchitecture";
+import { agentNodes, agentEdges } from "./enterpriseAgents";
+import { selfCorrectionNodes, selfCorrectionEdges } from "./agentSelfCorrection";
+import { agenticRagNodes, agenticRagEdges } from "./agenticRagService";
+import { securityNodes, securityEdges } from "./aiSecurityGovernance";
 
 // ─── Registre ─────────────────────────────────────────────────────────────────
 
@@ -120,17 +126,178 @@ export const DIAGRAMS_REGISTRY: DiagramMetadata[] = [
     ],
   },
 
-  // ── LLM — à venir ─────────────────────────────────────────────────────────
-  // { id: "llm-gateway-pattern", category: "llm", tags: ["Gateway", "Caching", "FinOps"], ... }
+  // ── LLM ─────────────────────────────────────────────────────────────────
+  {
+    id: "llmops-enterprise-pipeline",
+    title: "Enterprise LLMOps & Gateway Architecture",
+    description: "Architecture de production industrialisée pour centraliser, sécuriser, superviser et optimiser les coûts des appels LLM à l'échelle d'une organisation.",
+    category: "llm",
+    tags: ["LLMOps", "FinOps", "Security", "Gateway", "Production"],
+    nodes: llmOpsNodes,
+    edges: llmOpsEdges,
+    references: [
+      {
+        type: "documentation",
+        label: "LiteLLM Enterprise Gateway Architecture",
+        url: "https://docs.litellm.ai/docs/",
+        author: "LiteLLM",
+      },
+      {
+        type: "article",
+        label: "Semantic Caching for LLM Applications",
+        url: "https://redis.com/blog/semantic-caching-for-llm-applications/",
+        author: "Redis",
+      },
+      {
+        type: "documentation",
+        label: "Arize Phoenix — LLM Tracing & Evaluation",
+        url: "https://docs.arize.com/phoenix/",
+        author: "Arize AI",
+      },
+      {
+        type: "documentation",
+        label: "LangSmith — Cost Tracking & ROI",
+        url: "https://docs.smith.langchain.com/",
+        author: "LangChain",
+      }
+    ]
+  },
 
-  // ── RAG — à venir ─────────────────────────────────────────────────────────
-  // { id: "advanced-rag-pipeline", category: "rag", tags: ["GraphRAG", "Reranking", "RAGAS"], ... }
+  // ── RAG ──────────────────────────────────────────────────────────────────
+  {
+    id: "advanced-rag-graphrag",
+    title: "Enterprise Advanced RAG & GraphRAG Pipeline",
+    description: "Architecture de recherche hybride combinant la recherche vectorielle et les graphes de connaissances pour éliminer les hallucinations et structurer le savoir de l'entreprise.",
+    category: "rag",
+    tags: ["RAG", "GraphRAG", "VectorDB", "Neo4j", "KnowledgeGraph"],
+    nodes: ragNodes,
+    edges: ragEdges,
+    references: [
+      {
+        type: "paper",
+        label: "GraphRAG: From Local to Global (Microsoft Research)",
+        url: "https://arxiv.org/abs/2404.16130",
+        author: "Microsoft Research",
+      },
+      {
+        type: "article",
+        label: "Building Hybrid RAG Applications with Neo4j",
+        url: "https://neo4j.com/developer-blog/advanced-rag-strategies-neo4j/",
+        author: "Neo4j",
+      },
+      {
+        type: "documentation",
+        label: "Advanced Chunking Strategies",
+        url: "https://docs.llamaindex.ai/en/stable/optimizing/advanced_retrieval/node_postprocessors/",
+        author: "LlamaIndex",
+      }
+    ]
+  },
 
-  // ── Agents — à venir ──────────────────────────────────────────────────────
-  // { id: "multi-agent-orchestration", category: "agents", tags: ["LangGraph", "AutoGen", "Memory"], ... }
+  // ── Agents ────────────────────────────────────────────────────────────────
+  {
+    id: "enterprise-multi-agents",
+    title: "Enterprise Multi-Agent Orchestration & Core Anatomy",
+    description: "Architecture d'un système multi-agent supervisé avec gestion de la mémoire, utilisation d'outils (Tool Calling) et boucles de validation humaine.",
+    category: "agents",
+    tags: ["Agents", "Multi-Agent", "LangGraph", "Orchestration", "Automation"],
+    nodes: agentNodes,
+    edges: agentEdges,
+    references: [
+      {
+        type: "paper",
+        label: "LLM Powered Autonomous Agents",
+        url: "https://lilianweng.github.io/posts/2023-06-23-agent/",
+        author: "Lilian Weng (OpenAI)",
+      },
+      {
+        type: "documentation",
+        label: "LangGraph Multi-Agent Architecture",
+        url: "https://langchain-ai.github.io/langgraph/tutorials/multi_agent/multi-agent-collaboration/",
+        author: "LangChain",
+      },
+      {
+        type: "article",
+        label: "ReAct: Synergizing Reasoning and Acting in Language Models",
+        url: "https://react-lm.github.io/",
+        author: "Princeton & Google Brain",
+      }
+    ]
+  },
+  {
+    id: "agent-self-correction",
+    title: "Self-Correcting Code Generation Agent",
+    description: "Architecture d'un agent autonome capable de générer du code, de l'exécuter dans une sandbox isolée, d'analyser les logs d'erreurs et de s'auto-corriger jusqu'à réussite des tests.",
+    category: "agents",
+    tags: ["Agents", "Coding", "Self-Correction", "LangGraph"],
+    nodes: selfCorrectionNodes,
+    edges: selfCorrectionEdges,
+    references: [
+      {
+        type: "paper",
+        label: "Reflexion: Language Agents with Verbal Reinforcement Learning",
+        url: "https://arxiv.org/abs/2303.11366",
+        author: "MIT & Northeastern University",
+      }
+    ]
+  },
+  {
+    id: "agentic-rag-service",
+    title: "Agentic RAG Customer Support",
+    description: "Pipeline d'agent de support client intelligent qui qualifie la demande, décide de manière autonome s'il doit interroger la base de connaissances (RAG) ou escalader à un humain.",
+    category: "agents",
+    tags: ["Agents", "RAG", "Routing", "CustomerService"],
+    nodes: agenticRagNodes,
+    edges: agenticRagEdges,
+    references: [
+      {
+        type: "documentation",
+        label: "LlamaIndex: Agentic RAG Patterns",
+        url: "https://docs.llamaindex.ai/en/stable/use_cases/agents/",
+        author: "LlamaIndex",
+      }
+    ]
+  },
+  {
+    id: "mermaid-test-flow",
+    title: "Mermaid Rendering Test",
+    description: "Validation de l'intégration du moteur de rendu Mermaid JS textuel.",
+    category: "agents",
+    tags: ["Mermaid", "Testing", "Text-to-Diagram"],
+    renderType: "mermaid",
+    mermaidDefinition: `%%{init: {'theme': 'dark'}}%%\ngraph TD\n    A[Demande Support] --> B{Analyse LLM}\n    B -->|Cas Simple| C[Réponse Agentic RAG]\n    B -->|Cas Complexe| D[Escalade Humain]`,
+  },
 
-  // ── Security — à venir ────────────────────────────────────────────────────
-  // { id: "ai-governance-framework", category: "security", tags: ["AI Act", "PII", "Red-Teaming"], ... }
+  // ── Security ──────────────────────────────────────────────────────────────
+  {
+    id: "ai-security-governance",
+    title: "Enterprise AI Security, Governance & Compliance Architecture",
+    description: "Pipeline de sécurité pour l'anonymisation des données privées (PII), la protection contre les injections de prompts, et la conformité aux réglementations comme l'EU AI Act.",
+    category: "security",
+    tags: ["Security", "Compliance", "Privacy", "PII", "Sovereignty"],
+    nodes: securityNodes,
+    edges: securityEdges,
+    references: [
+      {
+        type: "documentation",
+        label: "OWASP Top 10 for Large Language Model Applications",
+        url: "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
+        author: "OWASP Foundation",
+      },
+      {
+        type: "paper",
+        label: "Data Anonymization and PII Masking in ML Pipelines",
+        url: "https://arxiv.org/abs/2102.10080",
+        author: "Privacy Enhancing Technologies",
+      },
+      {
+        type: "article",
+        label: "EU AI Act: Compliance for High-Risk AI Systems",
+        url: "https://artificialintelligenceact.eu/",
+        author: "European Union",
+      }
+    ]
+  }
 ];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

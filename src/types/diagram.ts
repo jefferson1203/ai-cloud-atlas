@@ -26,6 +26,10 @@ export interface ResourceReference {
   author?: string;
 }
 
+// ─── Render Type ──────────────────────────────────────────────────────────────
+
+export type RenderType = "react-flow" | "excalidraw" | "mermaid" | "code" | "iframe";
+
 // ─── Diagram ──────────────────────────────────────────────────────────────────
 
 export interface DiagramMetadata {
@@ -39,10 +43,33 @@ export interface DiagramMetadata {
   category: DiagramCategory;
   /** Tags libres pour le filtrage (ex: "FinOps", "Multi-Cloud") */
   tags: string[];
-  /** Nœuds React Flow */
-  nodes: Node[];
-  /** Arêtes React Flow */
-  edges: Edge[];
+  
+  /** 
+   * Type de moteur de rendu à utiliser. 
+   * S'il n'est pas défini, "react-flow" est assumé par défaut. 
+   */
+  renderType?: RenderType;
+
+  /** [react-flow] Nœuds React Flow */
+  nodes?: Node[];
+  /** [react-flow] Arêtes React Flow */
+  edges?: Edge[];
+
+  /** [mermaid] Définition textuelle du diagramme Mermaid */
+  mermaidDefinition?: string;
+
+  /** [code] Bloc de code brut à afficher */
+  codeSnippet?: {
+    language: string;
+    content: string;
+  };
+
+  /** [iframe] URL d'intégration externe (Figma, Démo, etc.) */
+  iframeUrl?: string;
+
+  /** [excalidraw] Lien direct vers le SVG généré par Excalidraw */
+  excalidrawSvgUrl?: string;
+
   /**
    * Références documentaires associées au diagramme.
    * Champ optionnel — rétrocompatible avec les entrées existantes du registre.
